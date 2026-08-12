@@ -1,0 +1,364 @@
+# Src-compiler.js-1-
+// AdaptML Compiler v1
+
+class Compiler {
+  constructor(ast) {
+    this.ast = ast;
+  }
+
+  escapeHTML(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  compile() {
+    const body = this.compileChildren(
+      this.ast.children
+    );
+
+    return this.createHTMLDocument(body);
+  }
+
+  compileChildren(children) {
+    return children
+      .map(child => this.compileElement(child))
+      .join("\n");
+  }
+
+  compileElement(node) {
+
+    switch (node.name) {
+
+      case "app":
+        return this.compileChildren(
+          node.children
+        );
+
+      case "home":
+        return `
+<main class="adaptml-home">
+  ${this.compileChildren(node.children)}
+</main>
+        `;
+
+      case "search":
+        return `
+<section class="search-section">
+
+  <div class="search-box">
+
+    <input
+      id="adaptml-search"
+      type="search"
+      placeholder="${this.escapeHTML(
+        node.attributes.placeholder || "Search..."
+      )}"
+      autocomplete="off"
+    />
+
+    <button id="adaptml-search-button">
+      Search
+    </button>
+
+  </div>
+
+</section>
+        `;
+
+      case "results":
+        return `
+<section
+  id="adaptml-results"
+  class="results">
+</section>
+        `;
+
+      case "suggestion":
+        return `
+<div
+  id="adaptml-suggestion"
+  class="suggestion">
+</div>
+        `;
+
+      default:
+        return `
+<div class="adaptml-element">
+  ${this.compileChildren(node.children)}
+</div>
+        `;
+    }
+  }
+
+  createHTMLDocument(body) {
+
+    return `<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0"
+>
+
+<title>AdaptML Search</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f8;
+  color: #222;
+}
+
+header {
+  background: #111827;
+  color: white;
+  text-align: center;
+  padding: 30px 15px;
+}
+
+.container {
+  max-width: 700px;
+  margin: 40px auto;
+  padding: 20px;
+}
+
+.search-section {
+  margin-bottom: 15px;
+}
+
+.search-box {
+  display: flex;
+  gap: 10px;
+}
+
+#adaptml-search {
+  flex: 1;
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+#adaptml-search-button {
+  padding: 15px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+#adaptml-search-button:hover {
+  background: #1d4ed8;
+}
+
+.suggestion {
+  margin: 15px 0;
+  padding: 12px;
+  background: white;
+  border-radius: 10px;
+}
+
+.result {
+  background: white;
+  padding: 18px;
+  margin-top: 12px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.08);
+}
+
+.result h3 {
+  margin-bottom: 8px;
+}
+
+.tag {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 5px 9px;
+  background: #e5e7eb;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+  <h1>AdaptML</h1>
+  <p>Adaptive Markup Language Search</p>
+</header>
+
+<div class="container">
+
+${body}
+
+</div>
+
+<script>
+
+const adaptMLData = [
+
+  {
+    title: "HTML",
+    text: "Learn HTML tags and webpage structure.",
+    category: "Web"
+  },
+
+  {
+    title: "CSS",
+    text: "Learn CSS design and layout.",
+    category: "Web"
+  },
+
+  {
+    title: "JavaScript",
+    text: "Learn JavaScript programming.",
+    category: "Programming"
+  },
+
+  {
+    title: "AdaptML",
+    text: "Learn Adaptive Markup Language.",
+    category: "AdaptML"
+  },
+
+  {
+    title: "AdaptML Compiler",
+    text: "Learn lexer, parser and compiler.",
+    category: "AdaptML"
+  }
+
+];
+
+const search =
+  document.getElementById(
+    "adaptml-search"
+  );
+
+const button =
+  document.getElementById(
+    "adaptml-search-button"
+  );
+
+const results =
+  document.getElementById(
+    "adaptml-results"
+  );
+
+const suggestion =
+  document.getElementById(
+    "adaptml-suggestion"
+  );
+
+function adaptiveSearch() {
+
+  const query =
+    search.value
+      .toLowerCase()
+      .trim();
+
+  results.innerHTML = "";
+
+  if (!query) {
+
+    suggestion.textContent =
+      "💡 Search HTML, CSS, JavaScript or AdaptML.";
+
+    return;
+  }
+
+  const matches =
+    adaptMLData.filter(item =>
+
+      item.title
+        .toLowerCase()
+        .includes(query)
+
+      ||
+
+      item.text
+        .toLowerCase()
+        .includes(query)
+
+      ||
+
+      item.category
+        .toLowerCase()
+        .includes(query)
+
+    );
+
+  if (!matches.length) {
+
+    suggestion.textContent =
+      "🔎 No results found.";
+
+    results.innerHTML =
+      "<div class='result'>No results found.</div>";
+
+    return;
+  }
+
+  suggestion.textContent =
+    "✨ Adaptive suggestion: " +
+    matches[0].title;
+
+  matches.forEach(item => {
+
+    const card =
+      document.createElement("div");
+
+    card.className = "result";
+
+    card.innerHTML = \`
+      <h3>\${item.title}</h3>
+      <p>\${item.text}</p>
+      <span class="tag">
+        \${item.category}
+      </span>
+    \`;
+
+    results.appendChild(card);
+
+  });
+
+}
+
+search.addEventListener(
+  "input",
+  adaptiveSearch
+);
+
+button.addEventListener(
+  "click",
+  adaptiveSearch
+);
+
+</script>
+
+</body>
+
+</html>`;
+  }
+}
+
+module.exports = Compiler;
